@@ -1,0 +1,123 @@
+#!/usr/bin/env bash
+# Test double for kubectl, used by tests/run.sh to drive cluster mode without a cluster.
+#
+# Every call is appended to $MOCK_LOG: one argument per line, then "--".
+# Behaviour per scenario:
+#   MOCK_SCENARIO=podfail   pod creation fails on every node
+#   MOCK_SCENARIO=api       pod 1: the API never answers about it.
+#                           pod 2: the API answers every other time; the pod finishes after 25
+#                           polls, then its archive transfer comes back truncated.
+#   MOCK_SCENARIO=transfer  every pod finishes at once and transfers $MOCK_ARCHIVE (a real node
+#                           archive)
+#   MOCK_GETFAIL=1          the cleanup check (get --ignore-not-found) fails with an API error
+# Counters live in $MOCK_DIR/count.*.
+
+printf '%s\n' "$@" -- >> "$MOCK_LOG"
+args=" $* "
+
+# count NAME: increment and print a counter that survives between calls
+count() {
+  local f="$MOCK_DIR/count.$1" n
+  n=$(( $(cat "$f" 2>/dev/null || echo 0) + 1 ))
+  echo $n > "$f"
+  echo $n
+}
+
+api_error() {
+  echo "Unable to connect to the server: timeout" >&2
+  exit 1
+}
+
+# ---- calls that behave the same in every scenario
+case "$args" in
+  *" --raw /readyz "*)
+    exit 0
+    ;;
+  *" get ds longhorn-manager "*)
+    echo "mock/image:1"
+    exit 0
+    ;;
+  *" get nodes "*)
+    printf 'n1 True\nn2 True\n'
+    exit 0
+    ;;
+  *" create configmap "*)
+    echo "kind: ConfigMap"
+    exit 0
+    ;;
+  *" label --local "*)
+    cat
+    exit 0
+    ;;
+  *" create -f - "*)
+    cat > /dev/null
+    exit 0
+    ;;
+  *" apply -f - "*)
+    cat > /dev/null
+    if [ "$MOCK_SCENARIO" = podfail ]; then
+      echo "forbidden" >&2
+      exit 1
+    fi
+    exit 0
+    ;;
+  *" delete "*)
+    exit 0
+    ;;
+  *" --ignore-not-found --no-headers "*)
+    if [ "${MOCK_GETFAIL:-0}" = 1 ]; then
+      echo "The connection to the server was refused" >&2
+      exit 1
+    fi
+    exit 0
+    ;;
+  *" describe pod "*|*" logs "*)
+    echo "mock details"
+    exit 0
+    ;;
+esac
+
+# ---- calls about one pod: hvpc-<epoch>-<hex>-<n>
+pod=$(printf '%s\n' "$args" | grep -o 'hvpc-[0-9]*-[0-9a-f]*-[0-9]*' | head -1)
+run=${pod%-*}
+
+if [ "$MOCK_SCENARIO" = transfer ]; then
+  case "$args" in
+    *" get pod "*)                echo "Running  " ;;
+    *" exec "*" test -f "*)       exit 0 ;;                                  # DONE exists
+    *" exec "*" cat /tmp/outdir "*) echo "/o/$run" ;;
+    *" exec "*"ls /host/o/"*)      echo "/host/o/$run/x.tar.gz" ;;
+    *" exec "*"wc -c"*)            wc -c < "$MOCK_ARCHIVE" | tr -d ' ' ;;
+    *" exec "*" cat /host/o/"*)    cat "$MOCK_ARCHIVE" ;;
+  esac
+  exit 0
+fi
+
+case "$args" in
+  *" get pod "*)
+    case "$pod" in
+      *-1)
+        api_error
+        ;;
+      *-2)
+        n=$(count get2)
+        if [ $((n % 2)) = 1 ]; then
+          api_error
+        fi
+        echo "Running  "
+        ;;
+    esac
+    ;;
+  *" exec "*" test -f "*)
+    # DONE exists for pod 2 after 25 polls, never for pod 1
+    if [ "${pod##*-}" = 2 ] && [ "$(count done2)" -ge 25 ]; then
+      exit 0
+    fi
+    exit 1
+    ;;
+  *" exec "*" cat /tmp/outdir "*) echo "/o/$run" ;;
+  *" exec "*"ls /host/o/"*)        echo "/host/o/$run/x.tar.gz" ;;
+  *" exec "*"wc -c"*)              echo 100000 ;;
+  *" exec "*" cat /host/o/"*)      printf 'truncated' ;;     # far fewer bytes than announced
+esac
+exit 0

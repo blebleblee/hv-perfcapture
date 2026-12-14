@@ -1,0 +1,118 @@
+hv-perfcapture: captured with version 0.1.0, summarized with 0.3.0
+hv-perfcapture summary: harv1, window 240 s (1797245030.570928 .. 1797245270.573327 epoch)
+Rates are averages over the window (for a process: over the part of the window it was seen); 'peak' is the highest
+single 5 s interval. Sizes and rates are MiB and MiB/s (1 MiB = 1048576 bytes).
+
+== CPU (all cores, % of total)
+user 13.4  system+irq 10.4  iowait 4.1  steal 0.0  idle 72.1   | peak busy 33.4  peak iowait 7.3  peak steal 0.1  peak load1 3.77
+runnable tasks 3.1 avg / 11 peak, blocked in I/O (D state) 0.3 avg / 2 peak, on 8 CPUs
+
+== Memory: total 34063 MiB, available 17433 avg / 17314 min MiB, dirty peak 2 MiB, writeback peak 0 MiB, no swap
+
+== Timeline (30 s buckets, MiB/s; disks = whole physical disks summed, Longhorn frontends left out; net = physical NICs summed)
+  +sec UTC       busy%  iowt% steal%  runq    dsk_r    dsk_w  refault   net_rx   net_tx  retx/s
+     0 10:43:50   15.9    0.1    0.0   3.0      0.0      0.9      0.0      0.7      0.7     0.0
+    30 10:44:20   23.0    3.7    0.0   3.0     16.3      3.0      0.0     35.7      5.7     0.0
+    60 10:44:50   28.4    6.7    0.0   2.8     31.1      0.8      0.0     68.1      1.0     0.0
+    90 10:45:20   28.1    6.4    0.0   3.2     28.8      0.8      0.0     62.9      1.0     0.0
+   120 10:45:50   28.5    6.2    0.0   4.3     28.5      0.8      0.0     61.9      0.9     0.0
+   150 10:46:20   28.0    6.4    0.0   2.7     28.8      0.8      0.0     62.4      0.9     0.0
+   180 10:46:50   21.9    3.2    0.0   2.8     13.4      1.1      0.0     29.9      0.9     0.0
+   210 10:47:20   17.1    0.1    0.0   2.3      0.0      0.8      0.0      0.5      0.7     0.0
+busy% includes steal. Each interval between two samples is counted once, in the bucket where it starts.
+
+== Memory pressure (/proc/vmstat)
+counter                            avg /s        peak /s
+pgpgin                            75156.7       135240.4 KiB
+pgpgout                            1648.1        28597.7 KiB
+workingset_refault_file               0.0            0.0 MiB
+workingset_refault_anon               0.0            0.0 MiB
+pgmajfault                            0.0            0.2
+pswpin                                0.0            0.0
+pswpout                               0.0            0.0
+pgsteal_direct                        0.0            0.0
+allocstall_normal                     0.0            0.0
+oom_kill                              0.0            0.0
+
+== Block devices with I/O
+device         rMiB/s   wMiB/s      r/s      w/s    r_ms pk_r_ms    w_ms pk_w_ms  util% pk_rMiB/s  pk_ut%  longhorn volume
+sda              55.0      0.5      615       38    0.93     1.1    1.14     3.7   59.4      99.1    95.7  pvc-33dd7a71-a916-4459-8bd8-b3593061e1be = default/aaa-pool1-9dhd9-5gpmj-disk-0-vscth
+nvme1n1          18.4      0.6      205       41    0.21     0.2    0.17     0.4    5.4      33.0     7.6  
+nvme0n1           0.0      0.2        0       39    0.20     0.2    0.15     0.2    3.1       0.2    11.2  
+vda               0.0      0.4        0       75    0.00     0.0    0.19     0.7    0.6       0.1     0.8  
+vda5              0.0      0.4        0       75    1.00     0.0    0.19     0.7    0.6       0.1     0.9  
+sorted by util%. r_ms/w_ms = average ms per request; pk_r_ms/pk_w_ms = worst 5 s interval with at least 10 requests
+(a failing or saturated disk shows here; a few very slow requests in a quiet interval do not)
+
+== Network (physical / bond / bridge interfaces; pod veths left out)
+iface              rxMiB/s   txMiB/s pk_rxMiB/s pk_txMiB/s errs+drops  role
+enp1s0               40.26      1.44      71.99      29.55          0  
+mgmt-bo              40.26      1.44      71.99      29.55          0  
+mgmt-br              37.38      1.44      66.87      29.55          0  
+labnet-br             0.01      0.00       0.44       0.00          0  
+enp7s0                0.00      0.01       0.02       0.43          0  
+labnet-bo             0.00      0.01       0.02       0.43          0  
+a bond or bridge carries the same bytes as its member NICs: do not add them up (role shows the membership)
+
+== Virtual machines on this node (qemu process: storage syscalls, CPU, vCPU run-queue wait)
+vm                                               pid   rMiB/s   wMiB/s pk_rMiB/s    sys_r    sys_w  cores  vcpu wait_ms/s
+default/aaa-pool1-9dhd9-5gpmj                 268552     55.0      0.5      99.2      0.0      0.0   0.87     2      34.0
+rMiB/s,wMiB/s = block I/O issued by qemu (guest disk I/O as the host sees it); sys_* = read()/write() bytes; wait_ms/s = vCPU run-queue wait per vCPU (host CPU contention)
+
+== Longhorn processes on this node (per volume and role)
+volume                                     role         disk_r   disk_w    sys_r    sys_w  cores  pvc -> vm
+pvc-33dd7a71-a916-4459-8bd8-b3593061e1be   replica        18.4      0.5     18.9     18.9   0.04  default/aaa-pool1-9dhd9-5gpmj-disk-0-vscth -> default/aaa-pool1-9dhd9-5gpmj
+pvc-33dd7a71-a916-4459-8bd8-b3593061e1be   engine          0.0      0.0     55.5     56.5   0.31  default/aaa-pool1-9dhd9-5gpmj-disk-0-vscth -> default/aaa-pool1-9dhd9-5gpmj
+pvc-86146277-ed5c-4323-a231-e905ae16b87e   replica         0.0      0.2      0.2      0.2   0.01  default/node1-pool1-v94kr-sfnd4-disk-0-bxrsk -> default/node1-pool1-v94kr-sfnd4
+pvc-a91702cf-1640-4c8e-bdda-249b928627c8   replica         0.0      0.1      0.1      0.1   0.00  cattle-monitoring-system/prometheus-rancher-monitoring-prometheus-db-prometheus-rancher-monitoring-prometheus-0
+disk_* = bytes the process caused to be read from / written to block devices (replica = its data on this node's disk)
+sys_*  = bytes through read()/write() syscalls: files and sockets together (engine = frontend + replica traffic);
+         this is not network throughput alone
+
+== Top processes by disk read (read_bytes)
+    pid comm               rMiB/s  pk_rMiB/s   wMiB/s  cores  what
+ 268552 qemu-system-x86     55.02      99.17     0.48   0.87  VM default/aaa-pool1-9dhd9-5gpmj
+ 267405 longhorn            18.36      33.04     0.48   0.04  LH pvc-33dd7a71-a916-4459-8bd8-b3593061e1be replica
+ 267393 longhorn             0.01       0.20     0.18   0.01  LH pvc-86146277-ed5c-4323-a231-e905ae16b87e replica
+ 307407 bash                 0.00       0.09     0.05   0.00  bash /tmp/hv-perfcapture.sh cluster -d 240 -i 5 -o /tmp/pc --prom-rang
+note: a parent (systemd, containerd-shim, sh) also counts the I/O of children it reaped, so a short spike there can be a child's total
+
+== Top processes by CPU
+    pid comm              cores   rMiB/s   wMiB/s  what
+ 268552 qemu-system-x86    0.87    55.02     0.48  VM default/aaa-pool1-9dhd9-5gpmj
+ 267511 longhorn           0.31     0.00     0.00  LH pvc-33dd7a71-a916-4459-8bd8-b3593061e1be engine
+   2164 containerd         0.20     0.00     0.01  containerd -c /var/lib/rancher/rke2/agent/etc/containerd/config.toml
+  20918 tgtd               0.10     0.00     0.00  tgtd -f
+  23289 kube-apiserver     0.08     0.00     0.00  kube-apiserver --admission-control-config-file=/etc/rancher/rke2/rke2-
+   2198 kubelet            0.06     0.00     0.00  kubelet --volume-plugin-dir=/var/lib/kubelet/volumeplugins --file-chec
+  11377 etcd               0.04     0.00     0.19  etcd --config-file=/var/lib/rancher/rke2/server/db/etcd/config
+ 267405 longhorn           0.04    18.36     0.48  LH pvc-33dd7a71-a916-4459-8bd8-b3593061e1be replica
+  14775 virt-operator      0.02     0.00     0.00  virt-operator --port 8443 -v 2
+   8671 kube-controller    0.01     0.00     0.00  kube-controller-manager --permit-port-sharing=true --flex-volume-plugi
+  18127 rancher            0.01     0.00     0.00  rancher --http-listen-port=80 --https-listen-port=443 --audit-log-path
+  18376 harvester          0.01     0.00     0.00  harvester
+
+== cgroups: where the disk reads are charged (io.stat) and page-cache refaults (memory.stat)
+node reads (pgpgin) 73.4 MiB/s; charged to top-level cgroups 73.4 MiB/s (100%). The rest is root-cgroup / kernel / unaccounted I/O.
+cgroup (pod or service)                                        rMiB/s   wMiB/s  refault/s pk_refault  mem_MiB    limit  cores   thr_%
+default/virt-launcher-aaa-pool1-9dhd9-5gpmj-vwtmw               55.02     0.49       0.00       0.00     6335     6627   0.87     0.0
+longhorn-system/instance-manager-d0ed8e2a2fab16488ef70d62f7b    18.37     0.74       0.00       0.00      619     none   0.48     0.0
+harvester-system/harvester-node-disk-manager-trsrd               0.00     0.00       0.00       0.00      109     none   0.00     0.0
+pod:887f8ab9                                                     0.00     0.19       0.00       0.00      600     none   0.04     0.0
+pod:c04bf69a                                                     0.00     0.00       0.00       0.00        9     none   0.02     0.0
+pod:d696dd62                                                     0.00     0.00       0.00       0.00     2750     none   0.09     0.0
+rke2-server.service                                              0.00     0.01       0.00       0.00     2201     none   0.29     0.0
+sshd.service                                                     0.00     0.05       0.00       0.00      204     none   0.01     0.0
+systemd-journald.service                                         0.00     0.01       0.00       0.00       11     none   0.00     0.0
+refault = file pages read back soon after eviction: high refault with mem_MiB near limit = cgroup thrashing its page cache
+thr_% = share of CPU-limit periods (nr_throttled / nr_periods) in which the cgroup was throttled; 0 when it has no CPU limit
+
+== cgroups by CPU
+cgroup (pod or service)                                       cores   thr_%   rMiB/s   wMiB/s
+default/virt-launcher-aaa-pool1-9dhd9-5gpmj-vwtmw              0.87     0.0    55.02     0.49
+longhorn-system/instance-manager-d0ed8e2a2fab16488ef70d62f7b   0.48     0.0    18.37     0.74
+rke2-server.service                                            0.29     0.0     0.00     0.01
+pod:d696dd62                                                   0.09     0.0     0.00     0.00
+
+== Kernel log during the window (storage, network, memory, CPU errors)
+no matching messages

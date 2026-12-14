@@ -1,0 +1,120 @@
+hv-perfcapture: captured with version 0.1.0, summarized with 0.3.0
+hv-perfcapture summary: aaa-pool1-9dhd9-5gpmj, window 240 s (1797245029.016573 .. 1797245269.019137 epoch)
+Rates are averages over the window (for a process: over the part of the window it was seen); 'peak' is the highest
+single 5 s interval. Sizes and rates are MiB and MiB/s (1 MiB = 1048576 bytes).
+
+== CPU (all cores, % of total)
+user 8.7  system+irq 11.7  iowait 23.3  steal 3.6  idle 52.7   | peak busy 32.9  peak iowait 38.8  peak steal 6.6  peak load1 1.38
+runnable tasks 2.2 avg / 7 peak, blocked in I/O (D state) 0.6 avg / 2 peak, on 2 CPUs
+
+== Memory: total 5925 MiB, available 3353 avg / 3293 min MiB, dirty peak 34 MiB, writeback peak 0 MiB, no swap
+
+== Timeline (30 s buckets, MiB/s; disks = whole physical disks summed, Longhorn frontends left out; net = physical NICs summed)
+  +sec UTC       busy%  iowt% steal%  runq    dsk_r    dsk_w  refault   net_rx   net_tx  retx/s
+     0 10:43:49   16.6    0.6    1.5   1.0      0.0      0.2      0.0      0.0      0.0     0.0
+    30 10:44:19   25.9   18.1    3.1   2.7     43.8      2.4     43.8      0.0      0.1     0.0
+    60 10:44:49   27.9   36.3    5.2   1.5     94.0      0.2     94.0      0.0      0.0     0.0
+    90 10:45:19   26.7   36.7    4.9   3.5     86.3      0.2     86.3      0.0      0.0     0.0
+   120 10:45:49   26.7   36.8    4.9   2.2     85.4      0.2     85.4      0.0      0.0     0.0
+   150 10:46:19   27.1   36.5    4.5   1.8     85.9      0.2     85.9      0.0      0.0     0.0
+   180 10:46:49   23.5   20.5    3.5   3.8     44.8      0.2     44.8      0.0      0.0     0.0
+   210 10:47:19   17.8    0.7    1.5   1.5      0.0      0.2      0.0      0.0      0.0     0.0
+busy% includes steal. Each interval between two samples is counted once, in the bucket where it starts.
+
+== Memory pressure (/proc/vmstat)
+counter                            avg /s        peak /s
+pgpgin                            56343.0       107036.3 KiB
+pgpgout                             492.6        13610.5 KiB
+workingset_refault_file              55.0          104.5 MiB
+workingset_refault_anon               0.0            0.0 MiB
+pgmajfault                            0.1            0.6
+pswpin                                0.0            0.0
+pswpout                               0.0            0.0
+pgsteal_direct                        0.0            0.0
+allocstall_normal                     0.0            0.0
+oom_kill                              0.0            0.0
+
+== Block devices with I/O
+device         rMiB/s   wMiB/s      r/s      w/s    r_ms pk_r_ms    w_ms pk_w_ms  util% pk_rMiB/s  pk_ut%  longhorn volume
+vdb1             55.0      0.5      618       52    1.73     2.2    6.58    82.0   62.0     104.5    98.6  
+vdb              55.0      0.5      618       52    1.73     2.2    6.58    81.8   56.1     104.5    89.6  
+sorted by util%. r_ms/w_ms = average ms per request; pk_r_ms/pk_w_ms = worst 5 s interval with at least 10 requests
+(a failing or saturated disk shows here; a few very slow requests in a quiet interval do not)
+
+== Network (physical / bond / bridge interfaces; pod veths left out)
+iface              rxMiB/s   txMiB/s pk_rxMiB/s pk_txMiB/s errs+drops  role
+enp1s0                0.00      0.01       0.01       0.42          0  
+a bond or bridge carries the same bytes as its member NICs: do not add them up (role shows the membership)
+
+== Virtual machines on this node (qemu process: storage syscalls, CPU, vCPU run-queue wait)
+vm                                               pid   rMiB/s   wMiB/s pk_rMiB/s    sys_r    sys_w  cores  vcpu wait_ms/s
+(none)
+rMiB/s,wMiB/s = block I/O issued by qemu (guest disk I/O as the host sees it); sys_* = read()/write() bytes; wait_ms/s = vCPU run-queue wait per vCPU (host CPU contention)
+
+== Longhorn processes on this node (per volume and role)
+volume                                     role         disk_r   disk_w    sys_r    sys_w  cores  pvc -> vm
+(none)
+disk_* = bytes the process caused to be read from / written to block devices (replica = its data on this node's disk)
+sys_*  = bytes through read()/write() syscalls: files and sockets together (engine = frontend + replica traffic);
+         this is not network throughput alone
+
+== Top processes by disk read (read_bytes)
+    pid comm               rMiB/s  pk_rMiB/s   wMiB/s  cores  what
+  17990 sh                  87.17     107.64     0.43   0.00  sh -c head -c 64m /dev/urandom > /data/f; sync; head -c 80m /dev/zero 
+      1 systemd             54.99    2639.16     0.27   0.00  /sbin/init
+   1107 containerd           0.00       0.04     0.01   0.08  containerd -c /var/lib/rancher/rke2/agent/etc/containerd/config.toml
+   1760 kube-apiserver       0.00       0.01     0.00   0.10  kube-apiserver --admission-control-config-file=/etc/rancher/rke2/rke2-
+   2132 containerd-shim      0.00       0.01     0.00   0.00  /var/lib/rancher/rke2/data/v1.35.10-rke2r1-29a300f7b4f2/bin/containerd
+   2196 kube-controller      0.00       0.03     0.00   0.03  kube-controller-manager --permit-port-sharing=true --flex-volume-plugi
+   2326 kube-vip             0.00       0.05     0.00   0.00  /kube-vip manager
+   2413 harvester-cloud      0.00       0.00     0.00   0.00  harvester-cloud-provider --cloud-config=/etc/kubernetes/cloud-config -
+   5161 system-upgrade-      0.00       0.01     0.00   0.00  /bin/system-upgrade-controller
+   5261 fleetagent           0.00       0.01     0.00   0.00  fleetagent
+   7814 csi-snapshotter      0.00       0.02     0.00   0.00  /csi-snapshotter --v=5 --csi-address=/csi/csi.sock
+   7876 csi-provisioner      0.00       0.00     0.00   0.00  /csi-provisioner --v=5 --csi-address=/csi/csi.sock --timeout=1m50s --l
+note: a parent (systemd, containerd-shim, sh) also counts the I/O of children it reaped, so a short spike there can be a child's total
+
+== Top processes by CPU
+    pid comm              cores   rMiB/s   wMiB/s  what
+   1760 kube-apiserver     0.10     0.00     0.00  kube-apiserver --admission-control-config-file=/etc/rancher/rke2/rke2-
+   1107 containerd         0.08     0.00     0.01  containerd -c /var/lib/rancher/rke2/agent/etc/containerd/config.toml
+   1629 etcd               0.05     0.00     0.11  etcd --config-file=/var/lib/rancher/rke2/server/db/etcd/config
+   1300 kubelet            0.04     0.00     0.00  kubelet --volume-plugin-dir=/var/lib/kubelet/volumeplugins --file-chec
+   2196 kube-controller    0.03     0.00     0.00  kube-controller-manager --permit-port-sharing=true --flex-volume-plugi
+   6934 calico-node        0.02     0.00     0.00  calico-node -felix
+   8147 agent              0.02     0.00     0.00  agent
+
+== cgroups: where the disk reads are charged (io.stat) and page-cache refaults (memory.stat)
+node reads (pgpgin) 55.0 MiB/s; charged to top-level cgroups 55.0 MiB/s (100%). The rest is root-cgroup / kernel / unaccounted I/O.
+cgroup (pod or service)                                        rMiB/s   wMiB/s  refault/s pk_refault  mem_MiB    limit  cores   thr_%
+pod:b17c95ef                                                    87.42     0.10      87.42     103.33      128      128   0.11     0.0
+calico-system/calico-node-w4wd6                                  0.00     0.00       0.00       0.00      140     none   0.02     0.0
+cattle-system/cattle-cluster-agent-7f4df7c7cd-zrbsg              0.00     0.01       0.00       0.00     1218     none   0.02     0.0
+default/rr-debug                                                 0.00     0.01       0.00       0.00       75     none   0.02     0.0
+kube-system/kube-vip-r2xps                                       0.00     0.00       0.00       0.00       57     none   0.00     0.0
+pod:01e8fa92                                                     0.00     0.11       0.00       0.00      108     none   0.05     0.0
+pod:95e48001                                                     0.00     0.00       0.00       0.00      145     none   0.03     0.0
+pod:a28ac60d                                                     0.00     0.00       0.00       0.00      987     none   0.12     0.0
+rke2-server.service                                              0.00     0.01       0.00       0.00      803     none   0.15     0.0
+rsyslog.service                                                  0.00     0.00       0.00       0.00        4     none   0.00     0.0
+systemd-journald.service                                         0.00     0.02       0.00       0.00       13     none   0.00     0.0
+refault = file pages read back soon after eviction: high refault with mem_MiB near limit = cgroup thrashing its page cache
+thr_% = share of CPU-limit periods (nr_throttled / nr_periods) in which the cgroup was throttled; 0 when it has no CPU limit
+
+== cgroups by CPU
+cgroup (pod or service)                                       cores   thr_%   rMiB/s   wMiB/s
+rke2-server.service                                            0.15     0.0     0.00     0.01
+pod:a28ac60d                                                   0.12     0.0     0.00     0.00
+pod:b17c95ef                                                   0.11     0.0    87.42     0.10
+
+== Kernel log during the window (storage, network, memory, CPU errors)
+5 matching lines; by kind:
+   3 out of memory
+   2 oom-kill
+   2 killed process
+last 10:
+Dec 14 10:38:38 aaa-pool1-9dhd9-5gpmj kernel: head invoked oom-killer: gfp_mask=0x100cca(GFP_HIGHUSER_MOVABLE), order=0, oom_score_adj=979
+Dec 14 10:38:38 aaa-pool1-9dhd9-5gpmj kernel: oom-kill:constraint=CONSTRAINT_MEMCG,nodemask=(null),cpuset=cri-containerd-3dc5e2601b3df341461834ea99b2b51f9643aebd33e22ad9bce193336941dab9.scope,mems_allowed=0,oom_memcg=/ku
+Dec 14 10:38:38 aaa-pool1-9dhd9-5gpmj kernel: Memory cgroup out of memory: Killed process 13150 (sh) total-vm:4552kB, anon-rss:128kB, file-rss:2228kB, shmem-rss:0kB, UID:0 pgtables:52kB oom_score_adj:979
+Dec 14 10:38:38 aaa-pool1-9dhd9-5gpmj kernel: Memory cgroup out of memory: OOM victim 13150 (sh) is already exiting. Skip killing the task
+Dec 14 10:38:39 aaa-pool1-9dhd9-5gpmj kernel: Memory cgroup out of memory: Killed process 13188 (head) total-vm:4552kB, anon-rss:128kB, file-rss:2116kB, shmem-rss:0kB, UID:0 pgtables:48kB oom_score_adj:979
